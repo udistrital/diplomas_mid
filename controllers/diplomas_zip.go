@@ -20,8 +20,17 @@ func (c *DiplomasZIPController) Opciones() {
 		c.writeError(http.StatusUnauthorized, services.ErrNoActiveRole)
 		return
 	}
+	periodoID := int64(0)
+	if raw := c.GetString("periodo_id"); raw != "" {
+		var err error
+		periodoID, err = strconv.ParseInt(raw, 10, 64)
+		if err != nil || periodoID <= 0 {
+			c.writeError(http.StatusBadRequest, services.ErrInvalidInput)
+			return
+		}
+	}
 	ctx := context.WithValue(c.Ctx.Request.Context(), "Authorization", token)
-	result, err := c.Service.Catalogo(ctx)
+	result, err := c.Service.Catalogo(ctx, periodoID)
 	if err != nil {
 		c.writeError(mapServiceError(err), err)
 		return
@@ -46,8 +55,17 @@ func (c *DiplomasZIPController) Descargar() {
 			return
 		}
 	}
+	periodoID := int64(0)
+	if raw := c.GetString("periodo_id"); raw != "" {
+		var err error
+		periodoID, err = strconv.ParseInt(raw, 10, 64)
+		if err != nil || periodoID <= 0 {
+			c.writeError(http.StatusBadRequest, services.ErrInvalidInput)
+			return
+		}
+	}
 	ctx := context.WithValue(c.Ctx.Request.Context(), "Authorization", token)
-	content, err := c.Service.Generar(ctx, services.DiplomasZIPInput{CeremoniaID: ceremoniaID, FacultadID: facultadID, IncluirReporte: incluirReporte})
+	content, err := c.Service.Generar(ctx, services.DiplomasZIPInput{PeriodoID: periodoID, CeremoniaID: ceremoniaID, FacultadID: facultadID, IncluirReporte: incluirReporte})
 	if err != nil {
 		c.writeError(mapServiceError(err), err)
 		return

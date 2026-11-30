@@ -27,11 +27,11 @@ func configReporteTest(t *testing.T, key, value string) {
 func TestReporteExcelConservaTextoYEnlacesOriginales(t *testing.T) {
 	fila := make([]string, len(columnasReporteDiplomas))
 	fila[0] = "https://verify.example.test/?token=original%2Btoken&context=diploma"
-	fila[1] = "Facultad_14/ceremonia/diploma.pdf"
-	fila[5] = "001234567890123456789"
-	fila[6] = "=HYPERLINK(\"https://invalid.test\")"
-	fila[8] = "000123"
-	fila[10] = "Ingeniería & título <original>"
+	fila[1] = "42"
+	fila[2] = "001234567890123456789"
+	fila[3] = "=HYPERLINK(\"https://invalid.test\")"
+	fila[5] = "000123"
+	fila[7] = "Ingeniería & título <original>"
 	data, err := crearReporteDiplomasExcel([][]string{fila})
 	if err != nil {
 		t.Fatal(err)
@@ -202,7 +202,7 @@ func TestGenerarZIPSinReporteDescargaPDFOriginal(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/v1/ceremonia_facultad_programa/":
-			fmt.Fprint(w, `[{"id":11,"facultad_id":14,"activo":true,"ceremonia_grado":{"id":3,"fecha_ceremonia":"2026-10-28","lugar":"Auditorio","activo":true}},{"id":12,"facultad_id":14,"activo":true,"ceremonia_grado":{"id":4,"activo":false}},{"id":13,"facultad_id":20,"activo":true,"ceremonia_grado":{"id":5,"activo":true}}]`)
+			fmt.Fprint(w, `[{"id":11,"facultad_id":14,"activo":true,"ceremonia_grado":{"id":3,"periodo_id":77,"fecha_ceremonia":"2026-10-28","lugar":"Auditorio","activo":true}},{"id":12,"facultad_id":14,"activo":true,"ceremonia_grado":{"id":4,"activo":false}},{"id":13,"facultad_id":20,"activo":true,"ceremonia_grado":{"id":5,"activo":true}}]`)
 		case "/v1/ceremonia_estudiante/":
 			if r.URL.Query().Get("query") != "ceremonia_facultad_programa_id:11,activo:true" {
 				t.Errorf("se incluyo otra ceremonia: %s", r.URL)
@@ -223,7 +223,10 @@ func TestGenerarZIPSinReporteDescargaPDFOriginal(t *testing.T) {
 	for key, value := range map[string]string{"DiplomasCrudURL": server.URL, "FirmaElectronicaMidURL": server.URL + "/api", "OikosAPIURL": server.URL, "AWSEndpointURL": server.URL, "AWSRegion": "us-east-1", "AWSAccessKeyID": "test", "AWSSecretAccessKey": "test", "DiplomasS3Bucket": "test-bucket"} {
 		configReporteTest(t, key, value)
 	}
-	result, err := (DiplomasZIPService{}).Generar(context.Background(), DiplomasZIPInput{FacultadID: 14, CeremoniaID: 3})
+	if _, err := (DiplomasZIPService{}).Generar(context.Background(), DiplomasZIPInput{PeriodoID: 88, FacultadID: 14, CeremoniaID: 3}); err == nil {
+		t.Fatal("incluyó diplomas de otro período")
+	}
+	result, err := (DiplomasZIPService{}).Generar(context.Background(), DiplomasZIPInput{PeriodoID: 77, FacultadID: 14, CeremoniaID: 3})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -259,7 +262,7 @@ func TestGenerarZIPIncluyeExcelSoloParaPDFOriginales(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/v1/ceremonia_facultad_programa/":
-			fmt.Fprint(w, `[{"id":11,"facultad_id":14,"activo":true,"ceremonia_grado":{"id":3,"fecha_ceremonia":"2026-10-28","lugar":"Auditorio","activo":true}},{"id":12,"facultad_id":14,"activo":true,"ceremonia_grado":{"id":4,"activo":false}},{"id":13,"facultad_id":20,"activo":true,"ceremonia_grado":{"id":5,"activo":true}}]`)
+			fmt.Fprint(w, `[{"id":11,"facultad_id":14,"activo":true,"ceremonia_grado":{"id":3,"periodo_id":77,"fecha_ceremonia":"2026-10-28","lugar":"Auditorio","activo":true}},{"id":12,"facultad_id":14,"activo":true,"ceremonia_grado":{"id":4,"activo":false}},{"id":13,"facultad_id":20,"activo":true,"ceremonia_grado":{"id":5,"activo":true}}]`)
 		case "/v1/ceremonia_estudiante/":
 			if r.URL.Query().Get("query") != "ceremonia_facultad_programa_id:11,activo:true" {
 				t.Errorf("se incluyo otra ceremonia: %s", r.URL)
@@ -354,8 +357,17 @@ func TestGenerarZIPIncluyeExcelSoloParaPDFOriginales(t *testing.T) {
 		if len(sheet.Rows) != 2 {
 			t.Fatalf("filas sin PDF o duplicadas: %d", len(sheet.Rows))
 		}
+		expected := []string{"URL de verificación", "ID diploma", "Código estudiante", "Nombre estudiante", "Tipo documento", "Número documento", "Municipio expedición", "Título otorgado", "Facultad", "Programa", "Vigencia", "Ceremonia", "Fecha ceremonia", "Consecutivo diploma", "Consecutivo facultad", "ID registro grado", "Número registro", "Folio", "Libro"}
+		if len(sheet.Rows[0].Cells) != len(expected) || len(sheet.Rows[1].Cells) != len(expected) {
+			t.Fatalf("columnas inesperadas")
+		}
+		for i, want := range expected {
+			if sheet.Rows[0].Cells[i].Value.Text != want {
+				t.Errorf("encabezado %d: %q", i, sheet.Rows[0].Cells[i].Value.Text)
+			}
+		}
 		row := sheet.Rows[1].Cells
-		for col, want := range map[int]string{0: qr, 1: "Facultad_14/Ceremonia_20261028_3/20261028_Diploma_2026001.pdf", 4: "70", 6: "Estudiante original", 8: "000123", 20: "2026-10-30", 21: "45", 24: "25", 25: "002", 26: "4"} {
+		for col, want := range map[int]string{0: qr, 1: "70", 3: "Estudiante original", 5: "000123", 13: "45", 16: "25", 17: "002", 18: "4"} {
 			if row[col].Value.Text != want {
 				t.Errorf("columna %d = %q, esperado %q", col, row[col].Value.Text, want)
 			}

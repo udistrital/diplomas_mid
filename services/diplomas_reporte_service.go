@@ -90,7 +90,7 @@ func filaReporteDiploma(ctx context.Context, item diplomaZIPItem, diploma *diplo
 	doc := item.Documento
 	nombre, tipo, documento, municipio, titulo := doc.NombreEstudiante, doc.TipoDocumentoEstudiante, doc.NumeroDocumentoEstudiante, doc.MunicipioExpedicion, doc.TituloOtorgado
 	var diplomaID, consecutivo int64
-	var consecutivoFacultad, registroID, registro, folio, libro, fechaGrado, vigencia string
+	var consecutivoFacultad, registroID, registro, folio, libro, vigencia string
 	facultadID := item.FacultadID
 	if doc.Vigencia != nil {
 		vigencia = numeroReporte(int64(*doc.Vigencia))
@@ -108,10 +108,6 @@ func filaReporteDiploma(ctx context.Context, item diplomaZIPItem, diploma *diplo
 		}
 		if diploma.Vigencia > 0 {
 			vigencia = numeroReporte(int64(diploma.Vigencia))
-		}
-		// fecha_grado es una fecha civil persistida: no desplazarla por zona horaria.
-		if !diploma.FechaGrado.IsZero() {
-			fechaGrado = diploma.FechaGrado.Format("2006-01-02")
 		}
 		if diploma.ConsecutivoFacultad != nil {
 			consecutivoFacultad = numeroReporte(int64(*diploma.ConsecutivoFacultad))
@@ -142,7 +138,6 @@ func filaReporteDiploma(ctx context.Context, item diplomaZIPItem, diploma *diplo
 	} else {
 		fecha = ""
 	}
-	return []string{firma.URL, rutaDiplomaZIP(item), item.UUID, numeroReporte(doc.ID), numeroReporte(diplomaID), numeroReporte(doc.CodigoEstudiante), nombre, tipo, documento, municipio, titulo,
-		numeroReporte(facultadID), facultad, int64Reporte(doc.ProgramaAcademicoID), programa, int64Reporte(doc.PeriodoID), vigencia, numeroReporte(item.CeremoniaID), item.Lugar, fecha, fechaGrado,
-		numeroReporte(consecutivo), consecutivoFacultad, registroID, registro, folio, libro, firma.FirmaID, firma.CodigoAutenticidad, firma.HashSHA256}
+	return []string{firma.URL, numeroReporte(diplomaID), numeroReporte(doc.CodigoEstudiante), nombre, tipo, documento, municipio, titulo,
+		facultad, programa, vigencia, item.Lugar, fecha, numeroReporte(consecutivo), consecutivoFacultad, registroID, registro, folio, libro}
 }

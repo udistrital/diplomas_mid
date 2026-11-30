@@ -10,10 +10,8 @@ import (
 )
 
 var columnasReporteDiplomas = []string{
-	"URL de verificación", "Ruta PDF en ZIP", "UUID del documento", "ID documento", "ID diploma", "Código estudiante",
-	"Nombre estudiante", "Tipo documento", "Número documento", "Municipio expedición", "Título otorgado", "ID facultad", "Facultad",
-	"ID programa", "Programa", "ID período", "Vigencia", "ID ceremonia", "Ceremonia", "Fecha ceremonia", "Fecha grado",
-	"Consecutivo diploma", "Consecutivo facultad", "ID registro grado", "Número registro", "Folio", "Libro", "ID firma electrónica", "Código autenticidad", "SHA-256 PDF",
+	"URL de verificación", "ID diploma", "Código estudiante", "Nombre estudiante", "Tipo documento", "Número documento", "Municipio expedición", "Título otorgado",
+	"Facultad", "Programa", "Vigencia", "Ceremonia", "Fecha ceremonia", "Consecutivo diploma", "Consecutivo facultad", "ID registro grado", "Número registro", "Folio", "Libro",
 }
 
 type textoCeldaExcel struct {
@@ -80,7 +78,7 @@ func crearReporteDiplomasExcel(filas [][]string) ([]byte, error) {
 		return nil, fmt.Errorf("%w: el reporte excede el límite de filas Excel", ErrInvalidInput)
 	}
 	var hoja bytes.Buffer
-	hoja.WriteString(xml.Header + `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="2" width="60" customWidth="1"/><col min="3" max="30" width="24" customWidth="1"/></cols><sheetData>`)
+	hoja.WriteString(xml.Header + `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="60" customWidth="1"/><col min="2" max="19" width="24" customWidth="1"/></cols><sheetData>`)
 	encoder := xml.NewEncoder(&hoja)
 	enlaces := enlacesExcel{}
 	relaciones := relacionesExcel{Namespace: "http://schemas.openxmlformats.org/package/2006/relationships"}
