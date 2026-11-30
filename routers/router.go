@@ -14,6 +14,7 @@ func init() {
 			beego.NSRouter("/:id/firma", &controllers.FirmaDiplomaController{}, "delete:Anular"),
 		),
 		beego.NSNamespace("/diplomas",
+			beego.NSRouter("/verificacion/archivo", &controllers.DiplomaVerificacionController{}, "post:Archivo"),
 			beego.NSRouter("/periodos-academicos", &controllers.EstudianteGradoController{}, "get:PeriodosAcademicos"),
 			beego.NSRouter("/estudiantes-aprobados", &controllers.EstudianteGradoController{}, "get:AprobadosPorFacultad"),
 			beego.NSRouter("/estudiantes-aprobados/documentos", &controllers.EstudianteGradoController{}, "post:CrearDocumentosAprobados"),

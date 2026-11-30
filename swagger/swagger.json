@@ -2231,6 +2231,87 @@
           }
         }
       }
+    },
+    "/diplomas/verificacion/archivo": {
+      "post": {
+        "tags": [
+          "diplomas"
+        ],
+        "summary": "Recuperar PDF original autorizado por QR",
+        "operationId": "DiplomaVerificacionController_Archivo",
+        "description": "Valida token con Firma antes de leer S3. El QR autoriza solo su documento; no requiere Bearer de usuario. No registrar tokens.",
+        "security": [],
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/pdf",
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "token"
+              ],
+              "properties": {
+                "token": {
+                  "type": "string",
+                  "maxLength": 16384
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF original; Cache-Control: no-store.",
+            "schema": {
+              "type": "file"
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "403": {
+            "description": "QR no autorizado.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "404": {
+            "description": "PDF original ausente.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "409": {
+            "description": "Archivo ambiguo o alterado.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "502": {
+            "description": "Dependencia fallida.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "504": {
+            "description": "Tiempo agotado.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      }
     }
   },
   "definitions": {

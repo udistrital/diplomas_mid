@@ -48,3 +48,11 @@ go vet ./...
 go test ./...
 go build ./...
 ```
+
+## PDF para verificación por QR
+
+`POST /v1/diplomas/verificacion/archivo` recibe `{"token":"<token QR>"}` y devuelve el PDF original (`application/pdf`, `Cache-Control: no-store`). El token es la autorización del documento: no requiere sesión del usuario y no acepta rutas S3 ni UUID suministrados por el cliente.
+
+Antes de consultar S3, Diplomas valida el token mediante `/v1/qr/resolve` de Firma, usando `FIRMA_ELECTRONICA_MID_URL` existente (base `/api`). Exige repositorio `diplomas`, documento válido, firma/UUID coincidentes y hash SHA-256. Recupera un único PDF bajo el prefijo del UUID autorizado y comprueba su hash; Firma comprueba además RSA antes de entregarlo al cliente. No se exponen llaves ni credenciales AWS.
+
+Respuestas: 400 entrada inválida; 403 QR no autorizado; 404 original ausente; 409 archivo ambiguo o alterado; 502 dependencia fallida; 504 tiempo agotado. No registrar tokens en logs. Firma requiere `DIPLOMAS_MID_URL` apuntando a este servicio y deja de necesitar bucket/permisos S3 para verificar. Desplegar ambos contratos de forma coordinada.
