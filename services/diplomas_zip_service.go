@@ -18,6 +18,7 @@ import (
 
 type DiplomasZIPService struct{}
 type DiplomasZIPInput struct {
+	PeriodoID      int64
 	CeremoniaID    int64
 	FacultadID     int64
 	IncluirReporte bool
@@ -43,7 +44,11 @@ type diplomaZIPItem struct {
 	Documento                       *documentoDigitalResponse
 }
 
-func (DiplomasZIPService) Catalogo(ctx context.Context) (*RegistroControlCatalogo, error) {
+func (DiplomasZIPService) Catalogo(ctx context.Context, periodos ...int64) (*RegistroControlCatalogo, error) {
+	periodoID := int64(0)
+	if len(periodos) > 0 {
+		periodoID = periodos[0]
+	}
 	archivosS3, err := listarDiplomasOriginalesS3(ctx)
 	if err != nil {
 		return nil, err
@@ -57,7 +62,7 @@ func (DiplomasZIPService) Catalogo(ctx context.Context) (*RegistroControlCatalog
 	nombres := map[int64]string{}
 	documentos := map[clave]map[int64]struct{}{}
 	for _, relacion := range relaciones {
-		if relacion.CeremoniaGrado == nil || !relacion.Activo || !relacion.CeremoniaGrado.Activo {
+		if relacion.CeremoniaGrado == nil || !relacion.Activo || !relacion.CeremoniaGrado.Activo || (periodoID > 0 && relacion.CeremoniaGrado.PeriodoID != periodoID) {
 			continue
 		}
 		k := clave{relacion.FacultadID, relacion.CeremoniaGrado.ID}
@@ -101,7 +106,7 @@ func (DiplomasZIPService) Generar(ctx context.Context, input DiplomasZIPInput) (
 	items := make([]diplomaZIPItem, 0)
 	vistos := map[int64]struct{}{}
 	for _, relacion := range relaciones {
-		if relacion.CeremoniaGrado == nil || !relacion.Activo || !relacion.CeremoniaGrado.Activo || (input.CeremoniaID > 0 && relacion.CeremoniaGrado.ID != input.CeremoniaID) || (input.FacultadID > 0 && relacion.FacultadID != input.FacultadID) {
+		if relacion.CeremoniaGrado == nil || !relacion.Activo || !relacion.CeremoniaGrado.Activo || (input.PeriodoID > 0 && relacion.CeremoniaGrado.PeriodoID != input.PeriodoID) || (input.CeremoniaID > 0 && relacion.CeremoniaGrado.ID != input.CeremoniaID) || (input.FacultadID > 0 && relacion.FacultadID != input.FacultadID) {
 			continue
 		}
 		asignaciones, err := listarAsignacionesRelacion(ctx, relacion.ID)
