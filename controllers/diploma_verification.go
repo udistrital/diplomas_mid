@@ -43,5 +43,5 @@ func (c *DiplomaVerificacionController) Archivo() {
 	c.Ctx.Output.Header("Content-Disposition", `inline; filename="diploma.pdf"`)
 	c.Ctx.Output.Header("X-Content-Type-Options", "nosniff")
 	c.Ctx.Output.SetStatus(http.StatusOK)
-	_, _ = c.Ctx.ResponseWriter.Write(binary)
+	_ = c.Ctx.Output.Body(binary)
 }
