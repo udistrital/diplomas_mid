@@ -2,10 +2,8 @@ package controllers
 
 import (
 	"context"
-	"encoding/base64"
 	"errors"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/udistrital/diplomas_mid/services"
@@ -26,14 +24,7 @@ func (c *DiplomaVerificacionController) Archivo() {
 	}
 	ctx, cancel := context.WithTimeout(c.Ctx.Request.Context(), 35*time.Second)
 	defer cancel()
-	var datos services.DiplomaVerificacionDatos
-	var binary []byte
-	jsonResponse := strings.Contains(c.Ctx.Request.Header.Get("Accept"), "application/json")
-	if jsonResponse {
-		binary, err = services.RecuperarDiplomaVerificacion(ctx, payload.Token, &datos)
-	} else {
-		binary, err = services.RecuperarDiplomaVerificacion(ctx, payload.Token)
-	}
+	binary, err := services.RecuperarDiplomaVerificacion(ctx, payload.Token)
 	if err != nil {
 		status := mapServiceError(err)
 		if errors.Is(err, services.ErrDiplomaQRNotAuthorized) {
@@ -46,10 +37,6 @@ func (c *DiplomaVerificacionController) Archivo() {
 			status = http.StatusNotFound
 		}
 		c.writeError(status, err)
-		return
-	}
-	if jsonResponse {
-		c.writeJSON(http.StatusOK, map[string]interface{}{"file": base64.StdEncoding.EncodeToString(binary), "metadatos": datos})
 		return
 	}
 	c.Ctx.Output.Header("Content-Type", "application/pdf")

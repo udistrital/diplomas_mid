@@ -69,6 +69,8 @@ func (s FirmaDiplomaService) Firmar(ctx context.Context, documentoID int64, inpu
 		return nil, err
 	}
 	metadatos := cloneMetadatos(input.Metadatos)
+	metadatos["nombre_estudiante"] = previewDocumento.Metadatos.NombreEstudiante
+	metadatos["titulo_otorgado"] = previewDocumento.Metadatos.Titulo
 	metadatos["rol_firmante"] = firmanteActivo.Rol
 	metadatos["orden_firmante"] = firmanteActivo.Orden
 	metadatos["cargo_id_firmante"] = firmanteActivo.CargoID
