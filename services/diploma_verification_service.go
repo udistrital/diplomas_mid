@@ -22,9 +22,14 @@ var ErrDiplomaQRNotAuthorized = errors.New("QR de diploma no autorizado")
 var ErrDiplomaOriginalNotFound = errors.New("PDF original no encontrado")
 var uuidDiploma = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
+type DiplomaVerificacionDatos struct {
+	NombreEstudiante string `json:"nombre_estudiante"`
+	TituloOtorgado   string `json:"titulo_otorgado"`
+}
+
 // RecuperarDiplomaVerificacion solo acepta un QR autorizado por Firma.
 // /qr/resolve consulta metadatos y nunca llama a este endpoint.
-func RecuperarDiplomaVerificacion(ctx context.Context, token string) ([]byte, error) {
+func RecuperarDiplomaVerificacion(ctx context.Context, token string, datos ...*DiplomaVerificacionDatos) ([]byte, error) {
 	if strings.TrimSpace(token) == "" || len(token) > 16384 {
 		return nil, ErrInvalidInput
 	}
@@ -90,6 +95,28 @@ func RecuperarDiplomaVerificacion(ctx context.Context, token string) ([]byte, er
 	actual := sha256.Sum256(binary)
 	if !strings.HasPrefix(string(binary), "%PDF-") || !strings.EqualFold(hex.EncodeToString(actual[:]), metadata.Hash) {
 		return nil, fmt.Errorf("%w: PDF original no coincide con metadatos", ErrInvalidState)
+	}
+	if len(datos) > 0 && datos[0] != nil {
+		documento, err := consultarDocumentoDigital(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if documento.ID != id || !documento.Activo || documento.UUIDDocumento == nil || *documento.UUIDDocumento != metadata.UUID {
+			return nil, ErrDiplomaQRNotAuthorized
+		}
+		nombre, titulo := documento.NombreEstudiante, documento.TituloOtorgado
+		diploma, err := buscarDiplomaDigitalExistente(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if diploma != nil {
+			nombre = defaultString(diploma.NombreEstudiante, nombre)
+			titulo = defaultString(diploma.TituloOtorgado, titulo)
+		}
+		if strings.TrimSpace(nombre) == "" || strings.TrimSpace(titulo) == "" {
+			return nil, fmt.Errorf("%w: diploma sin nombre o título", ErrInvalidState)
+		}
+		*datos[0] = DiplomaVerificacionDatos{NombreEstudiante: nombre, TituloOtorgado: titulo}
 	}
 	return binary, nil
 }

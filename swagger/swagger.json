@@ -2269,10 +2269,7 @@
         ],
         "responses": {
           "200": {
-            "description": "PDF original; Cache-Control: no-store.",
-            "schema": {
-              "type": "file"
-            }
+            "description": "PDF original, o con Accept application/json: objeto con file (base64) y metadatos (nombre_estudiante, titulo_otorgado) para procesamiento entre servicios. Cache-Control: no-store."
           },
           "400": {
             "description": "Entrada inválida.",
