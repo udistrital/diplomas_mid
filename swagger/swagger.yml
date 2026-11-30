@@ -42,7 +42,7 @@ paths:
               maxLength: 16384
       responses:
         '200':
-          description: PDF original, o con Accept application/json un objeto con file (base64) y metadatos (nombre_estudiante, titulo_otorgado) para procesamiento entre servicios. Cache-Control no-store.
+          description: "PDF original, o con Accept application/json: objeto con file (base64) y metadatos (nombre_estudiante, titulo_otorgado) para procesamiento entre servicios. Cache-Control: no-store."
         '400':
           description: Entrada inválida.
           schema:
@@ -67,7 +67,7 @@ paths:
           description: Tiempo agotado.
           schema:
             $ref: '#/definitions/Error'
-  /documento_digital/{id}/diploma/preview:
+  /documento_digital/diploma/preview/{id}:
     get:
       tags:
       - documento_digital
@@ -159,7 +159,7 @@ paths:
           description: Tiempo de espera agotado en un servicio externo.
           schema:
             $ref: '#/definitions/Error'
-  /documento_digital/{id}/firmar:
+  /documento_digital/firmar/{id}:
     post:
       tags:
       - documento_digital
@@ -206,7 +206,7 @@ paths:
           description: Tiempo de espera agotado en un servicio externo.
           schema:
             $ref: '#/definitions/Error'
-  /documento_digital/{id}/firma:
+  /documento_digital/firma/{id}:
     delete:
       tags:
       - documento_digital
@@ -790,7 +790,7 @@ paths:
           description: Tiempo de espera agotado en un servicio externo.
           schema:
             $ref: '#/definitions/Error'
-  /ceremonias/programas/{programa_id}/estudiantes:
+  /ceremonias/programas/estudiantes/{programa_id}:
     get:
       tags:
       - ceremonias
@@ -976,7 +976,7 @@ paths:
           description: Tiempo de espera agotado en un servicio externo.
           schema:
             $ref: '#/definitions/Error'
-  /ceremonias/{id}/firmas:
+  /ceremonias/firmas/{id}:
     get:
       tags:
       - ceremonias
@@ -1068,7 +1068,7 @@ paths:
           description: Tiempo de espera agotado en un servicio externo.
           schema:
             $ref: '#/definitions/Error'
-  /ceremonias/{id}/firmas-decano:
+  /ceremonias/firmas-decano/{id}:
     get:
       tags:
       - ceremonias
@@ -1160,7 +1160,7 @@ paths:
           description: Tiempo de espera agotado en un servicio externo.
           schema:
             $ref: '#/definitions/Error'
-  /ceremonias/{id}/firmas-secretaria-general:
+  /ceremonias/firmas-secretaria-general/{id}:
     get:
       tags:
       - ceremonias
@@ -1252,7 +1252,7 @@ paths:
           description: Tiempo de espera agotado en un servicio externo.
           schema:
             $ref: '#/definitions/Error'
-  /ceremonias/{id}/firmas-rector:
+  /ceremonias/firmas-rector/{id}:
     get:
       tags:
       - ceremonias
@@ -1344,7 +1344,7 @@ paths:
           description: Tiempo de espera agotado en un servicio externo.
           schema:
             $ref: '#/definitions/Error'
-  /ceremonias/{id}/asignar:
+  /ceremonias/asignar/{id}:
     post:
       tags:
       - ceremonias
@@ -1391,7 +1391,7 @@ paths:
           description: Tiempo de espera agotado en un servicio externo.
           schema:
             $ref: '#/definitions/Error'
-  /ceremonias/{id}/programa:
+  /ceremonias/programa/{id}:
     delete:
       tags:
       - ceremonias

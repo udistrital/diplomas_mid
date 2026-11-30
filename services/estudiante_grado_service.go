@@ -674,7 +674,7 @@ func buscarDiplomaDigitalExistente(ctx context.Context, documentoDigitalID int64
 }
 
 func crearDiplomaDigital(ctx context.Context, documentoDigitalID int64, payload crearDiplomaDigitalRequest) (*diplomaDigitalResponse, error) {
-	endpoint := fmt.Sprintf("%s/documento_digital/%d/diploma", diplomasCrudURL(), documentoDigitalID)
+	endpoint := fmt.Sprintf("%s/documento_digital/diploma/%d", diplomasCrudURL(), documentoDigitalID)
 
 	var diploma diplomaDigitalResponse
 	status, err := request.PostWithContext(ctx, endpoint, payload, &diploma)

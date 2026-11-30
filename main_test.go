@@ -74,7 +74,7 @@ func TestInstitutionalMiddlewareHTTP(t *testing.T) {
 	}{
 		{"/", http.StatusOK},
 		{"/missing-route", http.StatusNotFound},
-		{"/v1/documento_digital/0/diploma/preview", http.StatusBadRequest},
+		{"/v1/documento_digital/diploma/preview/0", http.StatusBadRequest},
 	} {
 		res, err := http.Get(baseURL + tc.path)
 		if err != nil {
