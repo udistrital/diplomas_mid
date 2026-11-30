@@ -36,6 +36,7 @@ func TestRecuperarDiplomaVerificacion(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s3Calls := 0
+			documentUUID := uuid
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {
 				case "/api/v1/qr/resolve":
@@ -49,6 +50,12 @@ func TestRecuperarDiplomaVerificacion(t *testing.T) {
 					w.Header().Set("Content-Type", "application/json")
 					w.WriteHeader(tc.authStatus)
 					fmt.Fprintf(w, `{"Status":"200","res":{"repositorio_documental":%q,"uuid_documento":%q,"firma_id":%q,"documento_id":"7","hash_sha256":%q}}`, tc.repo, tc.identifier, tc.identifier, hex.EncodeToString(hash[:]))
+				case "/v1/documento_digital/7":
+					w.Header().Set("Content-Type", "application/json")
+					fmt.Fprintf(w, `{"id":7,"activo":true,"uuid_documento":%q,"nombre_estudiante":"Nombre documento","titulo_otorgado":"Título documento"}`, documentUUID)
+				case "/v1/diploma_digital/":
+					w.Header().Set("Content-Type", "application/json")
+					fmt.Fprint(w, `[{"id":70,"nombre_estudiante":"Estudiante diploma","titulo_otorgado":"Ingeniería"}]`)
 				case "/test-bucket":
 					s3Calls++
 					if r.URL.Query().Get("prefix") != "diplomas/"+uuid+"/" {
@@ -74,7 +81,7 @@ func TestRecuperarDiplomaVerificacion(t *testing.T) {
 				}
 			}))
 			defer server.Close()
-			for key, value := range map[string]string{"FirmaElectronicaMidURL": server.URL + "/api", "AWSEndpointURL": server.URL, "AWSRegion": "us-east-1", "AWSAccessKeyID": "test", "AWSSecretAccessKey": "test", "DiplomasS3Bucket": "test-bucket"} {
+			for key, value := range map[string]string{"DiplomasCrudURL": server.URL, "FirmaElectronicaMidURL": server.URL + "/api", "AWSEndpointURL": server.URL, "AWSRegion": "us-east-1", "AWSAccessKeyID": "test", "AWSSecretAccessKey": "test", "DiplomasS3Bucket": "test-bucket"} {
 				configReporteTest(t, key, value)
 			}
 			got, err := RecuperarDiplomaVerificacion(context.Background(), "signed-token")
@@ -83,6 +90,18 @@ func TestRecuperarDiplomaVerificacion(t *testing.T) {
 			}
 			if !tc.wantError && string(got) != string(original) {
 				t.Fatal("PDF original alterado")
+			}
+			if tc.name == "original" {
+				var datos DiplomaVerificacionDatos
+				_, err := RecuperarDiplomaVerificacion(context.Background(), "signed-token", &datos)
+				if err != nil || datos.NombreEstudiante != "Estudiante diploma" || datos.TituloOtorgado != "Ingeniería" {
+					t.Fatalf("metadatos incorrectos: %+v %v", datos, err)
+				}
+				documentUUID = "otro-uuid"
+				if _, err := RecuperarDiplomaVerificacion(context.Background(), "signed-token", &datos); err != ErrDiplomaQRNotAuthorized {
+					t.Fatalf("permitió metadatos ajenos: %v", err)
+				}
+
 			}
 			if tc.authStatus != 200 || tc.repo != "diplomas" || tc.identifier != uuid {
 				if s3Calls != 0 {
