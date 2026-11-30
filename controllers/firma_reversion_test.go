@@ -28,7 +28,7 @@ func TestReversionDirectaValidaFirmasAntesDeEscribir(t *testing.T) {
 				w.Header().Set("Content-Type", "application/json")
 				if r.Method != http.MethodGet {
 					writes++
-					if r.Method != http.MethodPost || r.URL.Path != "/v1/documento_digital/40/firma/revertir" {
+					if r.Method != http.MethodPost || r.URL.Path != "/v1/documento_digital/firma/revertir/40" {
 						t.Errorf("unexpected write %s %s", r.Method, r.URL.Path)
 					}
 					if r.Header.Get("Authorization") != "Bearer test-reversion" {
@@ -68,11 +68,11 @@ func TestReversionDirectaValidaFirmasAntesDeEscribir(t *testing.T) {
 				beego.AppConfig.Set(key, upstream.URL)
 				defer beego.AppConfig.Set(key, old)
 			}
-			req := httptest.NewRequest(http.MethodDelete, "/diplomas/40/firma", bytes.NewBufferString(`{"documento_identidad_firmante":123}`))
+			req := httptest.NewRequest(http.MethodDelete, "/diplomas/firma/40", bytes.NewBufferString(`{"documento_identidad_firmante":123}`))
 			req.Header.Set("Authorization", "Bearer test-reversion")
 			rec := httptest.NewRecorder()
 			app := beego.NewHttpSever()
-			app.Router("/diplomas/:id/firma", &FirmaDiplomaController{}, "delete:Anular")
+			app.Router("/diplomas/firma/:id", &FirmaDiplomaController{}, "delete:Anular")
 			app.Handlers.ServeHTTP(rec, req)
 			if rec.Code != tc.want || writes != tc.writes {
 				t.Fatalf("status=%d writes=%d body=%s", rec.Code, writes, rec.Body.String())

@@ -351,14 +351,14 @@ func TestAsignarSoloEstudiantesDelPeriodoDeCeremonia(t *testing.T) {
 			w.Write([]byte(`[]`))
 		case "/v1/parametrizacion_registro_facultad/":
 			w.Write([]byte(`[{"id":1,"facultad_id":14,"vigencia":2026,"activo":true}]`))
-		case "/v1/documento_digital/500/diploma":
+		case "/v1/documento_digital/diploma/500":
 			var payload crearDiplomaDigitalRequest
 			json.NewDecoder(r.Body).Decode(&payload)
 			if payload.FechaGrado.Format("2006-01-02") != "2026-11-20" {
 				t.Error("no utilizó fecha de ceremonia")
 			}
 			w.Write([]byte(`{"id":600}`))
-		case "/v1/diploma_digital/600/registro":
+		case "/v1/diploma_digital/registro/600":
 			registroReservado = true
 			w.Write([]byte(`{"id":600,"registro_grado":{"id":1,"numero_registro":1}}`))
 		default:

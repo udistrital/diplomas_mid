@@ -26,7 +26,7 @@
     }
   ],
   "paths": {
-    "/documento_digital/{id}/diploma/preview": {
+    "/documento_digital/diploma/preview/{id}": {
       "get": {
         "tags": [
           "documento_digital"
@@ -164,7 +164,7 @@
         }
       }
     },
-    "/documento_digital/{id}/firmar": {
+    "/documento_digital/firmar/{id}": {
       "post": {
         "tags": [
           "documento_digital"
@@ -235,7 +235,7 @@
         }
       }
     },
-    "/documento_digital/{id}/firma": {
+    "/documento_digital/firma/{id}": {
       "delete": {
         "tags": [
           "documento_digital"
@@ -1112,7 +1112,7 @@
         }
       }
     },
-    "/ceremonias/programas/{programa_id}/estudiantes": {
+    "/ceremonias/programas/estudiantes/{programa_id}": {
       "get": {
         "tags": [
           "ceremonias"
@@ -1390,7 +1390,7 @@
         }
       }
     },
-    "/ceremonias/{id}/firmas": {
+    "/ceremonias/firmas/{id}": {
       "get": {
         "tags": [
           "ceremonias"
@@ -1529,7 +1529,7 @@
         }
       }
     },
-    "/ceremonias/{id}/firmas-decano": {
+    "/ceremonias/firmas-decano/{id}": {
       "get": {
         "tags": [
           "ceremonias"
@@ -1668,7 +1668,7 @@
         }
       }
     },
-    "/ceremonias/{id}/firmas-secretaria-general": {
+    "/ceremonias/firmas-secretaria-general/{id}": {
       "get": {
         "tags": [
           "ceremonias"
@@ -1807,7 +1807,7 @@
         }
       }
     },
-    "/ceremonias/{id}/firmas-rector": {
+    "/ceremonias/firmas-rector/{id}": {
       "get": {
         "tags": [
           "ceremonias"
@@ -1946,7 +1946,7 @@
         }
       }
     },
-    "/ceremonias/{id}/asignar": {
+    "/ceremonias/asignar/{id}": {
       "post": {
         "tags": [
           "ceremonias"
@@ -2017,7 +2017,7 @@
         }
       }
     },
-    "/ceremonias/{id}/programa": {
+    "/ceremonias/programa/{id}": {
       "delete": {
         "tags": [
           "ceremonias"

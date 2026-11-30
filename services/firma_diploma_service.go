@@ -218,7 +218,7 @@ func (s FirmaDiplomaService) Anular(ctx context.Context, documentoID int64, inpu
 		FirmasEsperadas:    idsFirmasActivas(firmas), EstadoNuevoID: estadoID,
 	}
 	var result AnularFirmaDiplomaResult
-	status, err = request.PostWithContext(ctx, fmt.Sprintf("%s/documento_digital/%d/firma/revertir", diplomasCrudURL(), documentoID), payload, &result)
+	status, err = request.PostWithContext(ctx, fmt.Sprintf("%s/documento_digital/firma/revertir/%d", diplomasCrudURL(), documentoID), payload, &result)
 	if status == 409 {
 		return nil, fmt.Errorf("%w: las firmas del diploma cambiaron o existe una firma posterior; actualice antes de revertir", ErrInvalidState)
 	}
@@ -400,7 +400,7 @@ func parseFechaCeremoniaCRUD(value string) (time.Time, error) {
 
 func asignarRegistroDiplomaDigital(ctx context.Context, diplomaID int64) (*diplomaDigitalResponse, error) {
 	var diploma diplomaDigitalResponse
-	status, err := request.PostWithContext(ctx, fmt.Sprintf("%s/diploma_digital/%d/registro", diplomasCrudURL(), diplomaID), map[string]interface{}{}, &diploma)
+	status, err := request.PostWithContext(ctx, fmt.Sprintf("%s/diploma_digital/registro/%d", diplomasCrudURL(), diplomaID), map[string]interface{}{}, &diploma)
 	if err != nil {
 		return nil, fmt.Errorf("%w: diplomas_crud asignar registro diploma_digital status %d: %v", ErrExternalService, status, err)
 	}
@@ -445,7 +445,7 @@ func registrarFirmaDocumentoDiploma(ctx context.Context, documentoID int64, firm
 	var firmaDocumento firmaDocumentoResponse
 	status, err := request.PostWithContext(
 		ctx,
-		fmt.Sprintf("%s/documento_digital/%d/firma", diplomasCrudURL(), documentoID),
+		fmt.Sprintf("%s/documento_digital/firma/%d", diplomasCrudURL(), documentoID),
 		payload,
 		&firmaDocumento,
 	)

@@ -46,7 +46,7 @@ func TestReservaTempranaReutilizaRegistro(t *testing.T) {
 					} else {
 						w.Write([]byte(`[{"id":600}]`))
 					}
-				case r.Method == http.MethodPost && r.URL.Path == "/v1/diploma_digital/600/registro":
+				case r.Method == http.MethodPost && r.URL.Path == "/v1/diploma_digital/registro/600":
 					reservas++
 					w.Write([]byte(`{"id":600,"registro_grado":{"id":10,"numero_registro":42}}`))
 				default:
