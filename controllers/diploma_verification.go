@@ -16,7 +16,7 @@ func (c *DiplomaVerificacionController) Archivo() {
 	c.Ctx.Output.Header("Cache-Control", "no-store")
 	c.Ctx.Request.Body = http.MaxBytesReader(c.Ctx.ResponseWriter, c.Ctx.Request.Body, 32768)
 	payload, err := decodeBody[struct {
-		Token string `json:"token"`
+		IDVerificacion string `json:"id_verificacion"`
 	}](&c.Controller)
 	if err != nil {
 		c.writeError(http.StatusBadRequest, services.ErrInvalidInput)
@@ -24,7 +24,7 @@ func (c *DiplomaVerificacionController) Archivo() {
 	}
 	ctx, cancel := context.WithTimeout(c.Ctx.Request.Context(), 35*time.Second)
 	defer cancel()
-	binary, err := services.RecuperarDiplomaVerificacion(ctx, payload.Token)
+	binary, err := services.RecuperarDiplomaVerificacion(ctx, payload.IDVerificacion)
 	if err != nil {
 		status := mapServiceError(err)
 		if errors.Is(err, services.ErrDiplomaQRNotAuthorized) {
