@@ -23,7 +23,7 @@ var ErrDiplomaOriginalNotFound = errors.New("PDF original no encontrado")
 var uuidDiploma = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
 // RecuperarDiplomaVerificacion solo acepta un QR autorizado por Firma.
-// /qr/resolve consulta metadatos y nunca llama a este endpoint.
+// /qr con solo_metadatos autoriza sin descargar ni renderizar el PDF.
 func RecuperarDiplomaVerificacion(ctx context.Context, token string) ([]byte, error) {
 	if strings.TrimSpace(token) == "" || len(token) > 16384 {
 		return nil, ErrInvalidInput
@@ -43,7 +43,7 @@ func RecuperarDiplomaVerificacion(ctx context.Context, token string) ([]byte, er
 			Hash        string `json:"hash_sha256"`
 		} `json:"res"`
 	}
-	status, err := request.PostWithContext(ctx, base+"/v1/qr/resolve", map[string]string{"id_verificacion": token}, &resolved)
+	status, err := request.PostWithContext(ctx, base+"/v1/qr", map[string]interface{}{"id_verificacion": token, "solo_metadatos": true}, &resolved)
 	if status == 400 || status == 401 || status == 403 || status == 404 {
 		return nil, ErrDiplomaQRNotAuthorized
 	}

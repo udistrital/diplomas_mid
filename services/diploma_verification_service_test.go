@@ -38,12 +38,12 @@ func TestRecuperarDiplomaVerificacion(t *testing.T) {
 			s3Calls := 0
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {
-				case "/api/v1/qr/resolve":
+				case "/api/v1/qr":
 					if r.Method != "POST" || r.URL.RawQuery != "" {
 						t.Errorf("contrato inválido: %s %s", r.Method, r.URL)
 					}
-					var payload map[string]string
-					if err := json.NewDecoder(r.Body).Decode(&payload); err != nil || len(payload) != 1 || payload["id_verificacion"] != "signed-token" {
+					var payload map[string]interface{}
+					if err := json.NewDecoder(r.Body).Decode(&payload); err != nil || len(payload) != 2 || payload["id_verificacion"] != "signed-token" || payload["solo_metadatos"] != true {
 						t.Error("token no recibido")
 					}
 					w.Header().Set("Content-Type", "application/json")
