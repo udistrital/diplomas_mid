@@ -208,6 +208,8 @@ func TestGenerarZIPSinReporteDescargaPDFOriginal(t *testing.T) {
 				t.Errorf("se incluyo otra ceremonia: %s", r.URL)
 			}
 			fmt.Fprintf(w, `[{"id":1,"activo":true,"documento_digital":{"id":7,"uuid_documento":%q,"codigo_estudiante":2026001}},{"id":2,"activo":true,"documento_digital":{"id":7,"uuid_documento":%q,"codigo_estudiante":2026001}},{"id":3,"activo":true,"documento_digital":{"id":8,"uuid_documento":%q,"codigo_estudiante":2026002}}]`, uuid1, uuid1, uuid2)
+		case "/v1/dependencia/14":
+			fmt.Fprint(w, `{"Id":14,"Nombre":"Facultad de Ingeniería"}`)
 		case "/test-bucket":
 			w.Header().Set("Content-Type", "application/xml")
 			fmt.Fprintf(w, `<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Name>test-bucket</Name><IsTruncated>false</IsTruncated><Contents><Key>diplomas/%s/original.pdf</Key><Size>%d</Size></Contents></ListBucketResult>`, uuid1, len(original))
@@ -247,13 +249,18 @@ func TestGenerarZIPSinReporteDescargaPDFOriginal(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if file.Name != "Facultad_14/Ceremonia_20261028_3/20261028_Diploma_2026001.pdf" || !bytes.Equal(data, original) {
+		if file.Name != "Facultad_Ingeniería/Ceremonia_20261028_3/20261028_Diploma_2026001.pdf" || !bytes.Equal(data, original) {
 			t.Fatalf("PDF alterado: %s", file.Name)
 		}
 	}
 }
 
-func TestGenerarZIPIncluyeExcelSoloParaPDFOriginales(t *testing.T) {
+func TestGenerarReportesParaPDFOriginales(t *testing.T) {
+	t.Run("diplomas_y_reportes", func(t *testing.T) { testGenerarReportes(t, false) })
+	t.Run("solo_reporte", func(t *testing.T) { testGenerarReportes(t, true) })
+}
+
+func testGenerarReportes(t *testing.T, soloReporte bool) {
 	const uuid1 = "00000000-0000-0000-0000-000000000001"
 	const uuid2 = "00000000-0000-0000-0000-000000000002"
 	const qr = "https://verify.example.test/?token=exact%2Btoken&context=diploma"
@@ -291,6 +298,9 @@ func TestGenerarZIPIncluyeExcelSoloParaPDFOriginales(t *testing.T) {
 			fmt.Fprintf(w, `<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Name>test-bucket</Name><IsTruncated>false</IsTruncated><Contents><Key>diplomas/%s/original.pdf</Key><Size>%d</Size></Contents></ListBucketResult>`, uuid1, len(original))
 		case "/test-bucket/diplomas/" + uuid1 + "/original.pdf":
 			w.Header().Set("Content-Type", "application/pdf")
+			if soloReporte {
+				t.Error("solo reporte no debe descargar PDF")
+			}
 			w.Write(original)
 		default:
 			t.Errorf("endpoint inesperado: %s", r.URL)
@@ -301,35 +311,40 @@ func TestGenerarZIPIncluyeExcelSoloParaPDFOriginales(t *testing.T) {
 	for key, value := range map[string]string{"DiplomasCrudURL": server.URL, "FirmaElectronicaMidURL": server.URL + "/api", "OikosAPIURL": server.URL, "AWSEndpointURL": server.URL, "AWSRegion": "us-east-1", "AWSAccessKeyID": "test", "AWSSecretAccessKey": "test", "DiplomasS3Bucket": "test-bucket"} {
 		configReporteTest(t, key, value)
 	}
-	result, err := (DiplomasZIPService{}).Generar(context.Background(), DiplomasZIPInput{FacultadID: 14, CeremoniaID: 3, IncluirReporte: true})
+	result, err := (DiplomasZIPService{}).Generar(context.Background(), DiplomasZIPInput{FacultadID: 14, CeremoniaID: 3, IncluirReporte: !soloReporte, SoloReporte: soloReporte})
 	if err != nil {
 		t.Fatal(err)
-	}
-	archive, err := zip.NewReader(bytes.NewReader(result), int64(len(result)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(archive.File) != 2 {
-		t.Fatalf("esperado 1 PDF + Excel, recibido %d", len(archive.File))
 	}
 	var excel []byte
-	for _, file := range archive.File {
-		r, err := file.Open()
+	if soloReporte {
+		excel = result
+	} else {
+		archive, err := zip.NewReader(bytes.NewReader(result), int64(len(result)))
 		if err != nil {
 			t.Fatal(err)
 		}
-		data, err := io.ReadAll(r)
-		r.Close()
-		if err != nil {
-			t.Fatal(err)
+		if len(archive.File) != 2 {
+			t.Fatalf("esperado 1 PDF + Excel, recibido %d", len(archive.File))
 		}
-		if file.Name == "reporte_diplomas.xlsx" {
-			excel = data
-			continue
+		for _, file := range archive.File {
+			r, err := file.Open()
+			if err != nil {
+				t.Fatal(err)
+			}
+			data, err := io.ReadAll(r)
+			r.Close()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if file.Name == "reportes_diplomas.xlsx" {
+				excel = data
+				continue
+			}
+			if file.Name != "Facultad_Ingeniería/Ceremonia_20261028_3/20261028_Diploma_2026001.pdf" || !bytes.Equal(data, original) {
+				t.Fatalf("PDF alterado: %s", file.Name)
+			}
 		}
-		if file.Name != "Facultad_14/Ceremonia_20261028_3/20261028_Diploma_2026001.pdf" || !bytes.Equal(data, original) {
-			t.Fatalf("PDF alterado: %s", file.Name)
-		}
+
 	}
 	workbook, err := zip.NewReader(bytes.NewReader(excel), int64(len(excel)))
 	if err != nil {

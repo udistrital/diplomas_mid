@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -22,6 +23,7 @@ type DiplomasZIPInput struct {
 	CeremoniaID    int64
 	FacultadID     int64
 	IncluirReporte bool
+	SoloReporte    bool
 }
 type RegistroControlCatalogo struct {
 	Facultades []RegistroControlFacultad `json:"facultades"`
@@ -40,6 +42,7 @@ type RegistroControlCeremonia struct {
 type diplomaZIPItem struct {
 	FacultadID, CeremoniaID, Codigo int64
 	FechaCeremonia, UUID            string
+	FacultadNombre                  string
 	Lugar                           string
 	Documento                       *documentoDigitalResponse
 }
@@ -153,14 +156,22 @@ func (DiplomasZIPService) Generar(ctx context.Context, input DiplomasZIPInput) (
 		}
 		return items[i].Codigo < items[j].Codigo
 	})
-	var verificaciones map[string]verificacionReporteDiploma
-	if input.IncluirReporte {
-		verificaciones, err = consultarVerificacionesReporte(ctx, items)
+	var reporte []byte
+	if input.IncluirReporte || input.SoloReporte {
+		reporte, err = generarReporteDiplomas(ctx, items)
 		if err != nil {
 			return nil, err
 		}
+		if input.SoloReporte {
+			return reporte, nil
+		}
 	}
-	filas := make([][]string, 0, len(items))
+	for i := range items {
+		items[i].FacultadNombre = nombreDependenciaOikos(ctx, items[i].FacultadID)
+		if strings.TrimSpace(items[i].FacultadNombre) == "" {
+			return nil, fmt.Errorf("%w: no fue posible consultar nombre de facultad", ErrExternalService)
+		}
+	}
 	client, err := nuevoClienteS3(ctx)
 	if err != nil {
 		return nil, err
@@ -168,13 +179,6 @@ func (DiplomasZIPService) Generar(ctx context.Context, input DiplomasZIPInput) (
 	var output bytes.Buffer
 	zw := zip.NewWriter(&output)
 	for _, item := range items {
-		var diploma *diplomaDigitalResponse
-		if input.IncluirReporte {
-			diploma, err = buscarDiplomaDigitalExistente(ctx, item.Documento.ID)
-			if err != nil {
-				return nil, err
-			}
-		}
 		key := archivosS3[item.UUID]
 		object, err := client.GetObject(ctx, &s3.GetObjectInput{Bucket: aws.String(diplomasS3Bucket()), Key: aws.String(key)})
 		if err != nil {
@@ -188,16 +192,9 @@ func (DiplomasZIPService) Generar(ctx context.Context, input DiplomasZIPInput) (
 		if closeErr != nil {
 			return nil, closeErr
 		}
-		if input.IncluirReporte {
-			filas = append(filas, filaReporteDiploma(ctx, item, diploma, verificaciones[item.UUID]))
-		}
 	}
 	if input.IncluirReporte {
-		reporte, err := crearReporteDiplomasExcel(filas)
-		if err != nil {
-			return nil, err
-		}
-		entry, err := zw.Create("reporte_diplomas.xlsx")
+		entry, err := zw.Create("reportes_diplomas.xlsx")
 		if err != nil {
 			return nil, err
 		}
@@ -209,6 +206,44 @@ func (DiplomasZIPService) Generar(ctx context.Context, input DiplomasZIPInput) (
 		return nil, err
 	}
 	return output.Bytes(), nil
+}
+
+func generarReporteDiplomas(ctx context.Context, items []diplomaZIPItem) ([]byte, error) {
+	verificaciones, err := consultarVerificacionesReporte(ctx, items)
+	if err != nil {
+		return nil, err
+	}
+	filas := make([][]string, 0, len(items))
+	for _, item := range items {
+		diploma, err := buscarDiplomaDigitalExistente(ctx, item.Documento.ID)
+		if err != nil {
+			return nil, err
+		}
+		filas = append(filas, filaReporteDiploma(ctx, item, diploma, verificaciones[item.UUID]))
+	}
+	return crearReporteDiplomasExcel(filas)
+}
+
+// El nombre se limita a un componente de ruta, conservando letras Unicode.
+func nombreFacultadZIP(nombre string) string {
+	nombre = strings.TrimSpace(nombre)
+	for _, prefix := range []string{"facultad de ", "facultad "} {
+		if strings.HasPrefix(strings.ToLower(nombre), prefix) {
+			nombre = nombre[len(prefix):]
+			break
+		}
+	}
+	nombre = strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-' || r == '_' {
+			return r
+		}
+		return '_'
+	}, nombre)
+	nombre = strings.Trim(nombre, "_-")
+	if nombre == "" {
+		nombre = "Sin_nombre"
+	}
+	return "Facultad_" + nombre
 }
 
 func listarDiplomasOriginalesS3(ctx context.Context) (map[string]string, error) {
@@ -241,7 +276,7 @@ func listarDiplomasOriginalesS3(ctx context.Context) (map[string]string, error) 
 
 func rutaDiplomaZIP(item diplomaZIPItem) string {
 	fecha := normalizarFechaZIP(item.FechaCeremonia)
-	return fmt.Sprintf("Facultad_%d/Ceremonia_%s_%d/%s_Diploma_%d.pdf", item.FacultadID, fecha, item.CeremoniaID, fecha, item.Codigo)
+	return fmt.Sprintf("%s/Ceremonia_%s_%d/%s_Diploma_%d.pdf", nombreFacultadZIP(item.FacultadNombre), fecha, item.CeremoniaID, fecha, item.Codigo)
 }
 
 func escribirDiplomaZIP(zw *zip.Writer, item diplomaZIPItem, contenido io.Reader) error {
