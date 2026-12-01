@@ -32,7 +32,8 @@ func TestArchivoVerificacionRechazaAntesDeS3(t *testing.T) {
 	}{
 		{body: `{`, status: 400},
 		{body: `{}`, status: 400},
-		{body: `{"token":"invalid-token"}`, status: 403},
+		{body: `{"token":"legacy-field"}`, status: 400},
+		{body: `{"id_verificacion":"invalid-token"}`, status: 403},
 	} {
 		res := httptest.NewRecorder()
 		app.Handlers.ServeHTTP(res, httptest.NewRequest("POST", "/v1/diplomas/verificacion/archivo", strings.NewReader(tc.body)))
@@ -81,7 +82,7 @@ func TestArchivoVerificacionNoConsultaCRUD(t *testing.T) {
 	}
 	app := beego.NewHttpSever()
 	app.Router("/v1/diplomas/verificacion/archivo", &DiplomaVerificacionController{}, "post:Archivo")
-	req := httptest.NewRequest("POST", "/v1/diplomas/verificacion/archivo", strings.NewReader(`{"token":"signed-token"}`))
+	req := httptest.NewRequest("POST", "/v1/diplomas/verificacion/archivo", strings.NewReader(`{"id_verificacion":"signed-token"}`))
 
 	req.Header.Set("Accept", "application/json")
 	res := httptest.NewRecorder()

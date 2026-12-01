@@ -43,7 +43,7 @@ func RecuperarDiplomaVerificacion(ctx context.Context, token string) ([]byte, er
 			Hash        string `json:"hash_sha256"`
 		} `json:"res"`
 	}
-	status, err := request.PostWithContext(ctx, base+"/v1/qr/resolve", map[string]string{"token": token}, &resolved)
+	status, err := request.PostWithContext(ctx, base+"/v1/qr/resolve", map[string]string{"id_verificacion": token}, &resolved)
 	if status == 400 || status == 401 || status == 403 || status == 404 {
 		return nil, ErrDiplomaQRNotAuthorized
 	}

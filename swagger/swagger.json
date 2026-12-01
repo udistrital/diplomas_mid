@@ -2256,10 +2256,10 @@
             "schema": {
               "type": "object",
               "required": [
-                "token"
+                "id_verificacion"
               ],
               "properties": {
-                "token": {
+                "id_verificacion": {
                   "type": "string",
                   "maxLength": 16384
                 }

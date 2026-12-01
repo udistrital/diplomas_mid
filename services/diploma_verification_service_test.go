@@ -43,7 +43,7 @@ func TestRecuperarDiplomaVerificacion(t *testing.T) {
 						t.Errorf("contrato inválido: %s %s", r.Method, r.URL)
 					}
 					var payload map[string]string
-					if err := json.NewDecoder(r.Body).Decode(&payload); err != nil || payload["token"] != "signed-token" {
+					if err := json.NewDecoder(r.Body).Decode(&payload); err != nil || len(payload) != 1 || payload["id_verificacion"] != "signed-token" {
 						t.Error("token no recibido")
 					}
 					w.Header().Set("Content-Type", "application/json")
