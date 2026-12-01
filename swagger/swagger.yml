@@ -444,7 +444,7 @@ paths:
     get:
       tags:
       - diplomas
-      summary: Descargar diplomas y reporte Excel
+      summary: Descargar diplomas, diplomas con reportes o solo reporte
       operationId: DiplomasZIPController_Descargar
       parameters:
       - name: ceremonia_id
@@ -462,11 +462,25 @@ paths:
         required: false
         type: boolean
         default: false
-        description: Agregar reporte Excel con metadatos y URL original del QR.
+        description: Agregar reportes_diplomas.xlsx con metadatos y URL original del
+          QR al ZIP.
+      - name: solo_reporte
+        in: query
+        required: false
+        type: boolean
+        default: false
+        description: Devuelve reportes_diplomas.xlsx directamente, sin incluir ni
+          descargar PDFs. Tiene prioridad sobre incluir_reporte.
+      - name: periodo_id
+        in: query
+        required: false
+        type: integer
+        format: int64
+        description: Período académico de las ceremonias.
       responses:
         '200':
-          description: ZIP con PDF originales y reporte_diplomas.xlsx con metadatos
-            y enlaces de verificación QR.
+          description: ZIP con diplomas organizados por nombre de facultad, opcionalmente
+            con reportes_diplomas.xlsx; solo_reporte=true devuelve únicamente XLSX.
           schema:
             type: file
         '400':
@@ -499,6 +513,7 @@ paths:
             $ref: '#/definitions/Error'
       produces:
       - application/zip
+      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
       - application/json
   /diplomas/registro-control/opciones:
     get:
@@ -506,7 +521,13 @@ paths:
       - diplomas
       summary: Opciones
       operationId: DiplomasZIPController_Opciones
-      parameters: []
+      parameters:
+      - name: periodo_id
+        in: query
+        required: false
+        type: integer
+        format: int64
+        description: Limita facultades y ceremonias al período académico.
       responses:
         '200':
           description: Operación exitosa.

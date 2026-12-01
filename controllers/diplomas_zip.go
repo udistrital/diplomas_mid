@@ -55,6 +55,15 @@ func (c *DiplomasZIPController) Descargar() {
 			return
 		}
 	}
+	soloReporte := false
+	if raw := c.GetString("solo_reporte"); raw != "" {
+		var err error
+		soloReporte, err = strconv.ParseBool(raw)
+		if err != nil {
+			c.writeError(http.StatusBadRequest, services.ErrInvalidInput)
+			return
+		}
+	}
 	periodoID := int64(0)
 	if raw := c.GetString("periodo_id"); raw != "" {
 		var err error
@@ -65,13 +74,17 @@ func (c *DiplomasZIPController) Descargar() {
 		}
 	}
 	ctx := context.WithValue(c.Ctx.Request.Context(), "Authorization", token)
-	content, err := c.Service.Generar(ctx, services.DiplomasZIPInput{PeriodoID: periodoID, CeremoniaID: ceremoniaID, FacultadID: facultadID, IncluirReporte: incluirReporte})
+	content, err := c.Service.Generar(ctx, services.DiplomasZIPInput{PeriodoID: periodoID, CeremoniaID: ceremoniaID, FacultadID: facultadID, IncluirReporte: incluirReporte, SoloReporte: soloReporte})
 	if err != nil {
 		c.writeError(mapServiceError(err), err)
 		return
 	}
 	c.Ctx.Output.Header("Content-Type", "application/zip")
-	c.Ctx.Output.Header("Content-Disposition", "attachment; filename=\"diplomas_registro_control.zip\"")
+	c.Ctx.Output.Header("Content-Disposition", "attachment; filename=\"diplomas.zip\"")
+	if soloReporte {
+		c.Ctx.Output.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+		c.Ctx.Output.Header("Content-Disposition", "attachment; filename=\"reportes_diplomas.xlsx\"")
+	}
 	c.Ctx.Output.Header("Cache-Control", "no-store")
 	c.Ctx.Output.SetStatus(http.StatusOK)
 	_, _ = c.Ctx.ResponseWriter.Write(content)

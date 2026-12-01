@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"io"
+	"strings"
 	"testing"
 )
 
@@ -24,7 +25,7 @@ func TestEscribirDiplomaZIPConservaBytesYOrganizaCarpetas(t *testing.T) {
 	var output bytes.Buffer
 	zw := zip.NewWriter(&output)
 	err := escribirDiplomaZIP(zw, diplomaZIPItem{
-		FacultadID: 14, CeremoniaID: 4, Codigo: 20181016035, FechaCeremonia: "2026-10-09T00:00:00Z",
+		FacultadID: 14, FacultadNombre: "Facultad de Ingeniería", CeremoniaID: 4, Codigo: 20181016035, FechaCeremonia: "2026-10-09T00:00:00Z",
 	}, bytes.NewReader(original))
 	if err != nil {
 		t.Fatal(err)
@@ -36,7 +37,7 @@ func TestEscribirDiplomaZIPConservaBytesYOrganizaCarpetas(t *testing.T) {
 	if err != nil || len(zr.File) != 1 {
 		t.Fatalf("ZIP invalido: archivos=%d error=%v", len(zr.File), err)
 	}
-	if got := zr.File[0].Name; got != "Facultad_14/Ceremonia_20261008_4/20261008_Diploma_20181016035.pdf" {
+	if got := zr.File[0].Name; got != "Facultad_Ingeniería/Ceremonia_20261008_4/20261008_Diploma_20181016035.pdf" {
 		t.Fatalf("ruta ZIP = %q", got)
 	}
 	archivo, err := zr.File[0].Open()
@@ -50,5 +51,17 @@ func TestEscribirDiplomaZIPConservaBytesYOrganizaCarpetas(t *testing.T) {
 	}
 	if !bytes.Equal(contenido, original) {
 		t.Fatal("el PDF original fue alterado al incluirlo en el ZIP")
+	}
+}
+
+func TestNombreFacultadZIPSeguro(t *testing.T) {
+	for _, nombre := range []string{"Facultad de Ingeniería", "Facultad ../Ingeniería\\/Admin", "Facultad de Ciencias y Educación"} {
+		carpeta := nombreFacultadZIP(nombre)
+		if strings.ContainsAny(carpeta, "/\\") || strings.Contains(carpeta, "..") || !strings.HasPrefix(carpeta, "Facultad_") {
+			t.Fatalf("carpeta insegura %q", carpeta)
+		}
+	}
+	if nombreFacultadZIP("Facultad de Ingeniería") != "Facultad_Ingeniería" {
+		t.Fatal("nombre de facultad incorrecto")
 	}
 }
