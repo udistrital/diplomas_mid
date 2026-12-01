@@ -15,7 +15,7 @@ func TestArchivoVerificacionRechazaAntesDeS3(t *testing.T) {
 	calls := 0
 	firma := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
-		if r.URL.Path != "/api/v1/qr/resolve" || r.Method != "POST" {
+		if r.URL.Path != "/api/v1/qr" || r.Method != "POST" {
 			t.Errorf("destino inesperado: %s %s", r.Method, r.URL)
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -57,7 +57,7 @@ func TestArchivoVerificacionNoConsultaCRUD(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/api/v1/qr/resolve":
+		case "/api/v1/qr":
 			fmt.Fprintf(w, `{"Status":"200","res":{"repositorio_documental":"diplomas","firma_id":%q,"uuid_documento":%q,"documento_id":"7","hash_sha256":%q}}`, identifier, identifier, hash)
 		case "/test-bucket":
 			w.Header().Set("Content-Type", "application/xml")
